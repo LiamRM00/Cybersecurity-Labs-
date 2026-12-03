@@ -1,0 +1,63 @@
+# Investigating Suspicious Windows Processes
+
+## Objective
+
+Trace a suspicious network socket to its owning Windows process and document the evidence in Sysinternals Process Explorer. This exercise follows the [RAT Behavior and Detection Lab](rat-behavior-and-detection-lab.md).
+
+## Lab setup
+
+- **Endpoint:** Isolated Windows 7 VM with the lab process already running
+- **Tools:** Windows Command Prompt, Sysinternals Process Explorer, and VirusTotal for file reputation
+- **Sample process:** `testrojan.exe`, the training sample from the preceding lab
+
+## 1. Identify the process behind a network socket
+
+In Windows Command Prompt, run:
+
+```cmd
+netstat -ano
+```
+
+- `-a` shows active connections and listening ports.
+- `-n` keeps addresses and ports numeric.
+- `-o` includes the owning process ID (PID).
+
+Locate the socket of interest. Record its protocol, local address and port, remote endpoint if present, connection state if shown, and PID. A listening port alone does not establish that a process is malicious.
+
+## 2. Match the PID to a process
+
+Replace `<PID>` with the number from the socket listing:
+
+```cmd
+tasklist /v /fi "PID eq <PID>"
+```
+
+Confirm the image name and record the account running it if available. The training process in this exercise was `testrojan.exe`. Rerun the socket and process checks together if the process has exited or the PID no longer matches.
+
+## 3. Inspect the process in Sysinternals Process Explorer
+
+1. Open Process Explorer and locate the matching PID.
+2. Open its properties and review the available tabs.
+
+| View | Evidence to record |
+| --- | --- |
+| Image | Executable path, command line, parent process, and any available signature information |
+| TCP/IP | Local and remote endpoints associated with the process |
+| Strings | Readable text that may support further investigation |
+
+The notes also list process dumps as a possible analysis artifact. They do not record a dump being collected.
+
+## 4. Check file reputation
+
+The exercise included a VirusTotal submission. For a repeat investigation, calculate the sample's SHA-256 and search VirusTotal by hash first. This can identify a prior report without sending the file. Record the report date and any detection names that support your analysis. The original notes did not record a hash or detection result.
+
+## Takeaway
+
+The PID linked the network socket to the process. Process Explorer added context about where the executable ran from and what it was communicating with. The original notes identified the sample by name but did not record the exact PID, socket endpoints, or VirusTotal findings.
+
+## References
+
+- [Microsoft Learn — netstat](https://learn.microsoft.com/windows-server/administration/windows-commands/netstat)
+- [Microsoft Learn — tasklist](https://learn.microsoft.com/windows-server/administration/windows-commands/tasklist)
+- [Microsoft Learn — Sysinternals Process Explorer](https://learn.microsoft.com/sysinternals/downloads/process-explorer)
+- [VirusTotal — File objects and hash lookups](https://docs.virustotal.com/reference/files)
