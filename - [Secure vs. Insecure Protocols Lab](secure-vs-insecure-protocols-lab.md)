@@ -1,0 +1,54 @@
+# Comparing Insecure and Secure Protocols in Wireshark
+
+## Objective
+
+Use packet captures to compare what is visible in plaintext Telnet, FTP, and HTTP sessions with what is visible in encrypted SSH and HTTPS sessions.
+
+## Lab setup
+
+- **Environment:** Kali Linux and Metasploitable 2 in UTM on a host-only network
+- **Metasploitable 2 lab address:** `192.168.64.20`
+- **Capture tool:** Wireshark on Kali
+- **Capture interfaces:** Kali's lab-facing interface for VM traffic and its internet-facing interface for the HTTPS example, if separate
+- **Test data:** Disposable lab credentials and sample inputs
+
+Start the Wireshark capture **before** generating traffic. Use a separate capture for each part if you want to make the results easier to review.
+
+## Part 1 · Insecure protocols
+
+1. **Confirm the lab VM address.** Match the discovery result to the VM's configured IP or MAC address. The order of entries can change.
+2. **Generate Telnet traffic.** Connect to the lab VM with Telnet and sign in with the disposable lab account. Run `ls`, `ls -lar`, `ifconfig`, and `pwd`. Exit the session.
+3. **Generate FTP traffic.** Connect to the same VM with FTP, sign in with the lab account, and run `cd vulnerable` followed by `dir`.
+4. **Generate HTTP traffic.** Open the lab VM's HTTP page in a browser, navigate to DVWA, and submit its login form using the lab-only credentials.
+5. **Inspect the traffic in Wireshark.** Apply each display filter below. For Telnet or FTP, right-click a packet from the session and select **Follow → TCP Stream**. For HTTP, expand the request details and inspect the submitted fields.
+
+| Protocol | Wireshark display filter | What to look for |
+| --- | --- | --- |
+| Telnet | `tcp.port == 23` | Readable terminal input and output, including login exchanges and commands |
+| FTP | `ftp` or `tcp.port == 21` | Readable FTP control commands and replies |
+| FTP data | `ftp-data` | Separate data connections, which may use negotiated ports |
+| HTTP | `http.request.method == "POST"` | Login form data in an unencrypted HTTP request |
+
+## Part 2 · Secure protocols
+
+1. **Generate SSH traffic.** Start a capture on the lab interface and connect to the VM.
+
+   ```bash
+   ssh msfadmin@192.168.64.20
+   ```
+
+   Verify the host fingerprint before accepting it. After signing in, run `ls -lar`, `pwd`, `ifconfig`, and `uname -ran`, then exit. The older VM in this lab required a legacy host-key compatibility setting for the isolated connection.
+
+2. **Inspect the SSH session.** Apply `tcp.port == 22`. Identify the TCP three-way handshake in order: **SYN → SYN-ACK → ACK**. Right-click any packet in that connection and select **Follow → TCP Stream**. The initial SSH version strings may be readable. After key exchange, the commands and terminal output are encrypted.
+3. **Generate HTTPS traffic.** Start a capture on the internet-facing interface, open `https://www.amazon.com` as in the lab, and browse a few pages without signing in.
+4. **Inspect the HTTPS session.** Apply `tcp.port == 443` and follow the relevant TCP stream. Look for TLS handshake traffic and encrypted application data. If the browser used HTTP/3 over QUIC, check `quic` or `udp.port == 443`.
+
+## Results and takeaways
+
+- **Plaintext sessions:** Telnet commands, FTP control messages, and HTTP form submissions can be readable in a capture.
+- **Encrypted sessions:** SSH and HTTPS protect application data. Wireshark can still show connection metadata such as IP addresses, ports, and timing.
+- **Browser security:** Check the site address and browser connection status before submitting personal information. HTTPS protects the connection, while the site's legitimacy is a separate question.
+
+## Reference
+
+- [Wireshark User's Guide — Following Protocol Streams](https://www.wireshark.org/docs/wsug_html_chunked/ChAdvFollowStreamSection.html)
