@@ -1,0 +1,54 @@
+# Detecting ARP and DNS Poisoning in Wireshark
+
+## Objective
+
+Compare a Windows endpoint's gateway mapping with a known-good baseline and inspect packet captures for signs of an on-path (man-in-the-middle) attack.
+
+## Lab setup
+
+- **Analysis system:** Kali Linux with Wireshark
+- **Test endpoint:** Windows 7 VM
+- **Traffic source:** Controlled classroom simulation of ARP and DNS poisoning
+- **Evidence:** Windows network settings, ARP table entries, and a Wireshark capture from the lab-facing interface
+
+## 1. Record the Windows network baseline
+
+On the Windows VM, open Command Prompt and run:
+
+```text
+ipconfig /all
+arp -a
+```
+
+Record the active interface's default gateway IP address and configured DNS servers. In the ARP table, locate the entry for the gateway IP and note its MAC address. If the gateway entry is missing, check again after normal lab network traffic has populated the ARP cache.
+
+## 2. Compare the gateway mapping after the simulation
+
+1. Open the lab capture in Wireshark. For live analysis, start capture on the lab-facing interface before the instructor runs the simulation.
+2. Run `arp -a` again on the Windows endpoint. Compare the gateway IP's MAC address with the baseline.
+3. Apply the `arp` display filter. Look for multiple MAC addresses claiming the gateway IP and correlate the packet times with any change in the endpoint's ARP table.
+4. Apply `arp.duplicate-address-detected` to find frames Wireshark flagged as duplicate IPv4 address use. Treat the flag as a clue and verify the expected gateway MAC independently.
+
+## 3. Review DNS replies
+
+1. Apply `dns.flags.response == 1` to show DNS responses.
+2. Find the response for the test hostname and compare its answer with a known-good answer for the same name. Note the responding IP address and the returned record.
+3. Correlate unusual answers with the ARP timeline. Legitimate DNS answers can vary, so validate the response with the configured resolver or a trusted baseline before concluding that it was forged.
+
+## Evidence checklist
+
+| Check | What to record |
+| --- | --- |
+| Gateway mapping | Gateway IP and its MAC address before and after the simulation |
+| ARP anomalies | Frame numbers, timestamps, and MAC addresses claiming the same IP |
+| DNS reply | Test hostname, responding IP, returned record, and matching baseline |
+| Correlation | Whether the gateway mapping change and unusual DNS reply occurred during the same interval |
+
+## Takeaway
+
+ARP evidence can reveal a change in who claims the gateway IP on the local network. DNS evidence can show that a hostname resolved to an unexpected address. Comparing both with a known-good baseline provides more context for the investigation. The original notes did not include the exact MAC addresses, DNS answers, or capture frame numbers.
+
+## References
+
+- [Wireshark display filter reference for ARP](https://www.wireshark.org/docs/dfref/a/arp.html)
+- [Wireshark display filter reference for DNS](https://www.wireshark.org/docs/dfref/d/dns.html)
