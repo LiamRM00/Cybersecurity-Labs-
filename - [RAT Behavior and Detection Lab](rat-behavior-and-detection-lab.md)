@@ -1,0 +1,41 @@
+# Remote Access Trojan (RAT) Behavior and Detection
+
+## Objective
+
+Study how a remote access trojan can affect a Windows endpoint and identify the evidence a defender could use to investigate remote access, credential exposure, and surveillance.
+
+## Lab environment
+
+- **Analysis VM:** Kali Linux
+- **Test endpoint:** Windows 7 virtual machine
+- **Data:** Synthetic text entered into Notepad for the exercise
+- **Scope:** Controlled virtual machines. For any follow-up analysis, use an isolated network and disposable snapshots.
+
+## Exercise overview
+
+1. **Establish the baseline.** The Windows VM's network configuration and connectivity were checked before the exercise.
+2. **Review the execution scenario.** The exercise illustrated how a downloaded executable launched by a standard user can give an unauthorized remote session access to resources available to that user.
+3. **Review host discovery.** The exercise examined how a remote session could query basic system and account information.
+4. **Review input capture.** Synthetic text entered into Notepad illustrated the risk of keystroke logging. Screen viewing and webcam access were also covered as surveillance capabilities. The notes do not confirm whether a webcam feed was captured.
+
+## What a defender would look for
+
+| Activity | Evidence to collect |
+| --- | --- |
+| Executable download and launch | Browser download history, file path and hash, process creation time, and parent process |
+| Unexpected remote access | Listening ports, process-to-socket mappings, and inbound connection records |
+| Host or account discovery | Command-line telemetry for system and account queries, correlated with the process that launched them |
+| Input, screen, or camera access | Endpoint alerts and available device-access telemetry. Correlate activity with the process and interactive user session. |
+
+The evidence above is a collection checklist. The original notes did not include exported logs, packet captures, or screenshots.
+
+## Containment and recovery
+
+- Isolate the affected endpoint and preserve relevant evidence before reverting or rebuilding it.
+- Review network and endpoint logs for related activity and determine which accounts and data may have been exposed.
+- If real credentials may have been captured, rotate them from a clean device.
+- Restore the lab VM from a known-good snapshot after evidence collection.
+
+## Takeaway
+
+A standard user account can still expose sensitive data within its session. Correlating file downloads, process creation, network connections, and user-session activity helps a defender reconstruct what happened and assess the potential impact.
